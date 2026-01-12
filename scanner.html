@@ -1,26 +1,29 @@
-
 <!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SIM QR/Barcode Scanner → Google Sheet</title>
+  <title>SIM Scanner → Google Sheet</title>
+
+  <!-- QR/Barcode Scanner Library -->
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
   <style>
     body { font-family: Arial, sans-serif; margin: 16px; }
-    #reader { width: 100%; max-width: 520px; }
     .box { max-width: 520px; }
+    #reader { width: 100%; max-width: 520px; border: 1px solid #ddd; padding: 8px; }
     input, button { padding: 10px; font-size: 16px; width: 100%; margin-top: 8px; }
     .ok { color: green; }
     .err { color: #b00020; }
-    code { background:#f2f2f2; padding:2px 6px; border-radius:6px; }
   </style>
 </head>
+
 <body>
   <div class="box">
     <h2>SIM Scanner</h2>
     <p>Scans QR or barcode and saves <b>digits only</b> into Google Sheet.</p>
 
+    <!-- Camera will appear here -->
     <div id="reader"></div>
 
     <label>Last Scan (digits-only):</label>
@@ -31,8 +34,8 @@
   </div>
 
 <script>
-  // ✅ Paste your Apps Script Web App URL here:
-  const WEB_APP_URL = https://script.google.com/macros/s/AKfycbw9GV2iV88hdX79zBLmDcvUilA5RZnF-x_Y4STwFx0mMRLOC12RtKs8KvZ9hSdFO6mw/exec;
+  // ✅ Paste your Apps Script Web App URL here (MUST be inside quotes)
+  const WEB_APP_URL = https://script.google.com/u/0/home/projects/1HSGFytxXUIsU7PtitjBSllCeuuN3JSChlWuIgBRCQayMeX5i39mFHKfx/edit;
 
   let lastDigits = "";
 
@@ -60,41 +63,44 @@
 
       if (data.ok) {
         setStatus("Saved: " + data.simNumber, true);
-        // ready for next scan
         lastDigits = "";
         document.getElementById("digits").value = "";
+        document.getElementById("sendBtn").disabled = true;
       } else {
         setStatus("Error: " + (data.error || "Unknown"), false);
+        document.getElementById("sendBtn").disabled = false;
       }
     } catch (e) {
-      setStatus("Network/Permission error: " + e.message, false);
-    } finally {
+      setStatus("Network/permission error: " + e.message, false);
       document.getElementById("sendBtn").disabled = false;
     }
   }
 
   function onScanSuccess(decodedText) {
-    // Convert scanned value to digits-only (handles spaces & text)
     const d = digitsOnly(decodedText);
-
     if (!d) {
       setStatus("Scanned but no digits detected. Try again.", false);
       return;
     }
-
     lastDigits = d;
     document.getElementById("digits").value = d;
     document.getElementById("sendBtn").disabled = false;
     setStatus("Scanned OK. Tap 'Send to Google Sheet'.", true);
   }
 
-  const html5QrcodeScanner = new Html5QrcodeScanner(
-    "reader",
-    { fps: 10, qrbox: 250 },
-    false
-  );
-
-  html5QrcodeScanner.render(onScanSuccess);
+  // Start scanner
+  window.addEventListener("load", () => {
+    try {
+      const scanner = new Html5QrcodeScanner(
+        "reader",
+        { fps: 10, qrbox: 250 },
+        false
+      );
+      scanner.render(onScanSuccess);
+    } catch (err) {
+      setStatus("Scanner failed to load: " + err, false);
+    }
+  });
 </script>
 </body>
 </html>
